@@ -1,0 +1,253 @@
+                             The Dungeons of Moria                             The Dungeons of Moria
+
+               MORIA is a huge dungeon simulation game  written  in  VAX-11
+          PASCAL,  encompasing  about  17,000  lines  of  code.   A  single
+          executable file is all that is needed to bring up MORIA  for  the
+          first time.  The source code for MORIA will not be made available
+          until after I have totally completed the game.
+               Because of the size of MORIA when running, it  is  suggested
+          that  it  be installed shared.  Also, MORIA can be installed with
+          SYSPRV so that all data files can be kept locked up  to  all  but
+          system.   MORIA  turns  off SYSPRV automatically unless accessing
+          it's own data files, so that no  breach  in  system  security  is
+          possible.   Also,  the  game  itself  should  be  read protected,
+          allowing only EXECUTE access, so that it does not propagate.
+
+                Install with           /priv=sysprv/open/shared
+                Executable protection  (s:e,o:e,g:e,w:e)
+
+               When MORIA is first executed,  it  looks  for  certain  data
+          files  in  the same directory as the executable.  If they are not
+          found, they are created with default values and the  game  exits.
+          The  local MORIA WIZARD should edit these files for site specific
+          information and running hours.  Four data files are  created  and
+          maintained  by  MORIA.   MORIA.DAT contains a startup message and
+          MORIA news, and can be used to tell MORIAvites about  changes  in
+          playing  times and such.  HOURS.DAT contains a reject message and
+          the normal operating hours for the game.  Note that the only part
+          of this file important to the game is the lines containing hours,
+          and that text may  be  added  before  and/or  after  these  lines
+          (Included at the end of this text are examples of a MORIA.DAT and
+          HOURS.DAT).  TOPTWENTY.DAT will contain the  top  twenty  scores.
+          MASTER.DAT  contains  an  entry  for each living saved character,
+          thus disallowing players to  bring  back  dead  characters.   The
+          suggested protection for these files is as follows:
+
+                        With SYSPRV                     Without SYSPRV
+          MORIA.DAT     (s:rw,o,g,w)                    (s:rw,o:r,g:r,w:r)
+          HOURS.DAT     (s:rw,o,g,w)                    (s:rw,o:r,g:r,w:r)
+          TOPTWENTY.DAT (s:rw,o:r,g:r,w:r)              (s:rw,o:rw,g:rw,w:rw)
+          MASTER.DAT    (s:rw,o,g,w)                    (s:rw,o:rw,g:rw,w:rw)
+
+          It is suggested that a special directory be set aside  for  MORIA
+          game  and  data  files,  so that they may be easily protected and
+          maintained.  Note that  the  data  files  must  be  in  the  same
+          directory as the executable.
+               Characters may be saved in MORIA, and  later  restored.   To
+          save  a  character  use  <CONTROL>-Z  and supply a filename.  The
+          character will be encrypted so that no tampering will be allowed.
+          To restore a character, set up a moria foreign command and supply
+          the saved-character filename as an argument.
+
+          Set up a MORIA foreign run command :  $ moria :== $user1:[moria]moria
+          Restore character                  :    $ moria save_filename
+
+               A new executable may be created in case of problems with the
+          existing  one  by  re-linking  the  supplied  object module.  The
+          object should be linked using the following command:
+
+                $ link moria /notrace/nodebug
+
+                             The Dungeons of Moria                             The Dungeons of Moria
+
+
+               No help manual is available at this time, but will hopefully
+          be  available in the near future.  So here are a few notes to get
+          you started:
+
+          1.  You may choose the  race  of  your  character:   Human,  Elf,
+              Half-Elf, Dwarf, Halfling, Gnome, or Half-Orc.  Each race has
+              adjustments to their stats and abilities.
+
+          2.  You may choose a vocation:   Warrior,  Mage,  Priest,  Rogue,
+              Ranger,  or  Paladin.  Each vocation has adjustments to stats
+              and abilities.
+
+          3.  Abilities include:  Fighting, Bows and throwing,  Perception,
+              Searching, Stealth, Disarming (includes picking locks).  Some
+              of these  abilties  will  increase  with  the  level  of  the
+              character.
+
+          4.  Mana is used for casting  either  prayers  or  magic  spells.
+              Fighters  will  have  no mana.  Priests with high wisdoms, or
+              mages with high intelligences with have more mana.
+
+          5.  Once into the game proper:
+
+              1.  A '?' will give a list of commands.
+
+              2.  A '/' identifies characters on the screen.  For instance,
+                  a  '/.' will tell you that the '.' character represents a
+                  floor spot.
+
+              3.  You have both an inventory, and an  equipment  list.   In
+                  the  inventory  ('i')  are  things that you are carrying.
+                  The equipment  list  ('e')  shows  items  that  you  have
+                  weilded   or   worn  with  the  'w'  command.   You  must
+                  wear/weild armor, rings, weapons , boots etc.   for  them
+                  to help (or hurt) you.
+
+              4.  You  will  begin  the  game  with  some  items  in   your
+                  inventory, check it.
+
+              5.  The look command 'l' allows you to see  in  a  direction,
+                  and  will  identify a particular species of monster.  For
+                  instance, the identify command will tell you that the 'i'
+                  character  is  an icky thing, but looking at a particular
+                  one will tell you it's a White Icky thing, which is  very
+                  different from a Red Icky thing (etc).
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                                       3
+                             The Dungeons of Moria                             The Dungeons of Moria
+
+
+
+          For comments and bug reports, send mail to :
+
+                                Robert Koeneke
+                                Attention : MORIA
+                                119 Crystal Bend
+                                Norman, OK 73069
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                                       4
+                             The Dungeons of Moria                             The Dungeons of Moria
+
+
+          1.0  MORIA.DAT EXAMPLE
+
+                                  *********************
+                                  **    Moria 1.00   **
+                                  *********************
+           
+          Programers : Robert Alan Koeneke / University of Oklahoma
+                       Jimmey Wayne Todd   / University of Oklahoma
+           
+           
+                Before  you  stand  the  ancient  stone gates to Moria, an ancient
+          kingdom  of  the  dwarves.  You speak the word "Friend" in elvish, and the
+          gate  swings  open  before  you.  Just as you enter, a huge green tenacled
+          creature  rises  up  out  of  the lake behind you.  You jump back from the
+          waving  arms  of  the  creature,  and  in it's rage it throws the gates to
+          Moria  closed.   You  try to re-open the gates, but the creature has piled
+          heavy  boulders  against them.  Now the only way out is to journey through
+          the Mines of Moria...
+
+
+
+          2.0  HOURS.DAT EXAMPLE
+
+               As you stand before the ancient stone gate to Moria, you hear
+          a  strange  gurgling  sound from behind you.  You whip around, but
+          before you can take action, a giant tenacled creature rises up out
+          of the murky, stagnant lake and seizes hold of you.  You struggle,
+          but all you try is in vain.  As the horrible creature slowly drags
+          you  down  beneath  the  water,  the last sound you hear is a deep
+          rumbling  voice  saying  "Sorry, but the gates to Moria are closed
+          right now, please call again..."
+
+              Moria operating hours are:
+              |    AM     |    PM     |
+              1         111         111
+              2123456789012123456789012
+          SUN:XXXXXXXXXXXXXXXXXXXXXXXX|
+          MON:XXXXXXXXXXXXXXXXXXXXXXXX|
+          TUE:XXXXXXXXXXXXXXXXXXXXXXXX|
+          WED:XXXXXXXXXXXXXXXXXXXXXXXX|
+          THU:XXXXXXXXXXXXXXXXXXXXXXXX|
+          FRI:XXXXXXXXXXXXXXXXXXXXXXXX|
+          SAT:XXXXXXXXXXXXXXXXXXXXXXXX|
+                 (X=Open; .=Closed)
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                                       5
+

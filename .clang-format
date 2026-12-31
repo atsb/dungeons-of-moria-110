@@ -1,0 +1,18 @@
+---
+# Moria Version 1.10 - GNU C89 Coding Standards
+Language: Cpp
+BasedOnStyle: GNU
+Standard: c++03
+ColumnLimit: 79
+IndentWidth: 2
+UseTab: Never
+BreakBeforeBraces: GNU
+AlwaysBreakAfterReturnType: TopLevelDefinitions
+SpaceBeforeParens: Always
+AllowShortIfStatementsOnASingleLine: Never
+AllowShortBlocksOnASingleLine: Never
+AllowShortFunctionsOnASingleLine: None
+AllowShortLoopsOnASingleLine: false
+SortIncludes: Never
+PointerAlignment: Right
+...

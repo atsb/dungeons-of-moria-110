@@ -1,0 +1,397 @@
+# Moria Version 1.10 (CAVE) - GitHub Actions CI & Release Workflow
+
+name: Build and Release (Strict ANSI C89)
+
+on:
+  push:
+    branches: ["**"]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  linux:
+    name: Linux (${{ matrix.arch }}, ${{ matrix.cc }})
+    strategy:
+      matrix:
+        include:
+          - runner: ubuntu-latest
+            cc: gcc
+            arch: x86_64
+            pkg: true
+          - runner: ubuntu-latest
+            cc: clang
+            arch: x86_64
+            pkg: false
+          - runner: ubuntu-24.04-arm
+            cc: gcc
+            arch: arm64
+            pkg: true
+          - runner: ubuntu-24.04-arm
+            cc: clang
+            arch: arm64
+            pkg: false
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install ncurses
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libncurses-dev
+      - name: Build
+        run: make CC=${{ matrix.cc }}
+      - name: Package release archive
+        if: matrix.pkg
+        run: |
+          mkdir -p dist/moria110
+          cp moria110 LICENSE README.md docs/CONTROLS.md docs/DIFFERENCES_FROM_MORIA_4.x.md docs/MORIA1.0.doc data/HOURS.DAT data/MASTER.DAT data/MORIA.DAT data/TOPTWENTY.DAT dist/moria110/
+          tar -czf moria110-linux-${{ matrix.arch }}.tar.gz -C dist moria110
+      - name: Upload artifact
+        if: matrix.pkg
+        uses: actions/upload-artifact@v4
+        with:
+          name: moria110-linux-${{ matrix.arch }}
+          path: moria110-linux-${{ matrix.arch }}.tar.gz
+
+  windows:
+    name: Windows (${{ matrix.arch }})
+    strategy:
+      matrix:
+        include:
+          - arch: x64
+            triplet: x64-windows
+          - arch: x86
+            triplet: x86-windows
+          - arch: arm64
+            triplet: arm64-windows
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install PDCurses via vcpkg
+        shell: pwsh
+        run: |
+          & "$env:VCPKG_INSTALLATION_ROOT\vcpkg.exe" install pdcurses:${{ matrix.triplet }}
+      - name: Build with NMAKE
+        shell: cmd
+        env:
+          VCPKG_ROOT: ${{ env.VCPKG_INSTALLATION_ROOT }}
+        run: |
+          call build_nmake.bat ${{ matrix.arch }} all
+      - name: Package release archive
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path dist\moria110 | Out-Null
+          Copy-Item moria110.exe, LICENSE, README.md, docs\CONTROLS.md, docs\DIFFERENCES_FROM_MORIA_4.x.md, docs\MORIA1.0.doc, data\HOURS.DAT, data\MASTER.DAT, data\MORIA.DAT, data\TOPTWENTY.DAT dist\moria110\
+          $dll = "$env:VCPKG_INSTALLATION_ROOT\installed\${{ matrix.triplet }}\bin\pdcurses.dll"
+          if (Test-Path $dll) { Copy-Item $dll dist\moria110\ }
+          Compress-Archive -Path dist\moria110\* -DestinationPath moria110-windows-${{ matrix.arch }}.zip -Force
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: moria110-windows-${{ matrix.arch }}
+          path: moria110-windows-${{ matrix.arch }}.zip
+
+  freebsd:
+    name: FreeBSD (amd64)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and package on FreeBSD
+        uses: vmactions/freebsd-vm@v1
+        with:
+          usesh: true
+          run: |
+            make
+            mkdir -p dist/moria110
+            cp moria110 LICENSE README.md docs/CONTROLS.md docs/DIFFERENCES_FROM_MORIA_4.x.md docs/MORIA1.0.doc data/HOURS.DAT data/MASTER.DAT data/MORIA.DAT data/TOPTWENTY.DAT dist/moria110/
+            tar -czf moria110-freebsd-amd64.tar.gz -C dist moria110
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: moria110-freebsd-amd64
+          path: moria110-freebsd-amd64.tar.gz
+
+  openbsd:
+    name: OpenBSD (amd64)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and package on OpenBSD
+        uses: vmactions/openbsd-vm@v1
+        with:
+          usesh: true
+          run: |
+            make
+            mkdir -p dist/moria110
+            cp moria110 LICENSE README.md docs/CONTROLS.md docs/DIFFERENCES_FROM_MORIA_4.x.md docs/MORIA1.0.doc data/HOURS.DAT data/MASTER.DAT data/MORIA.DAT data/TOPTWENTY.DAT dist/moria110/
+            tar -czf moria110-openbsd-amd64.tar.gz -C dist moria110
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: moria110-openbsd-amd64
+          path: moria110-openbsd-amd64.tar.gz
+
+  netbsd:
+    name: NetBSD (amd64)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and package on NetBSD
+        uses: vmactions/netbsd-vm@v1
+        with:
+          usesh: true
+          run: |
+            make
+            mkdir -p dist/moria110
+            cp moria110 LICENSE README.md docs/CONTROLS.md docs/DIFFERENCES_FROM_MORIA_4.x.md docs/MORIA1.0.doc data/HOURS.DAT data/MASTER.DAT data/MORIA.DAT data/TOPTWENTY.DAT dist/moria110/
+            tar -czf moria110-netbsd-amd64.tar.gz -C dist moria110
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: moria110-netbsd-amd64
+          path: moria110-netbsd-amd64.tar.gz
+
+  cross-compile:
+    name: Linux Cross - ${{ matrix.name }} (${{ matrix.triplet }})
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: ARMv7 hard-float
+            slug: armhf
+            package: gcc-arm-linux-gnueabihf
+            compiler: arm-linux-gnueabihf-gcc
+            triplet: arm-linux-gnueabihf
+          - name: AArch64 (static)
+            slug: aarch64-static
+            package: gcc-aarch64-linux-gnu
+            compiler: aarch64-linux-gnu-gcc
+            triplet: aarch64-linux-gnu
+          - name: MIPS big-endian
+            slug: mips
+            package: gcc-mips-linux-gnu
+            compiler: mips-linux-gnu-gcc
+            triplet: mips-linux-gnu
+          - name: MIPS little-endian
+            slug: mipsel
+            package: gcc-mipsel-linux-gnu
+            compiler: mipsel-linux-gnu-gcc
+            triplet: mipsel-linux-gnu
+          - name: MIPS64 big-endian
+            slug: mips64
+            package: gcc-mips64-linux-gnuabi64
+            compiler: mips64-linux-gnuabi64-gcc
+            triplet: mips64-linux-gnuabi64
+          - name: MIPS64 little-endian
+            slug: mips64el
+            package: gcc-mips64el-linux-gnuabi64
+            compiler: mips64el-linux-gnuabi64-gcc
+            triplet: mips64el-linux-gnuabi64
+          - name: PowerPC 32-bit
+            slug: powerpc
+            package: gcc-powerpc-linux-gnu
+            compiler: powerpc-linux-gnu-gcc
+            triplet: powerpc-linux-gnu
+          - name: PowerPC64 big-endian
+            slug: powerpc64
+            package: gcc-powerpc64-linux-gnu
+            compiler: powerpc64-linux-gnu-gcc
+            triplet: powerpc64-linux-gnu
+          - name: PowerPC64 little-endian
+            slug: powerpc64le
+            package: gcc-powerpc64le-linux-gnu
+            compiler: powerpc64le-linux-gnu-gcc
+            triplet: powerpc64le-linux-gnu
+          - name: SPARC64
+            slug: sparc64
+            package: gcc-sparc64-linux-gnu
+            compiler: sparc64-linux-gnu-gcc
+            triplet: sparc64-linux-gnu
+          - name: IBM System z (s390x)
+            slug: s390x
+            package: gcc-s390x-linux-gnu
+            compiler: s390x-linux-gnu-gcc
+            triplet: s390x-linux-gnu
+          - name: RISC-V 64
+            slug: riscv64
+            package: gcc-riscv64-linux-gnu
+            compiler: riscv64-linux-gnu-gcc
+            triplet: riscv64-linux-gnu
+          - name: Motorola 680x0
+            slug: m68k
+            package: gcc-m68k-linux-gnu
+            compiler: m68k-linux-gnu-gcc
+            triplet: m68k-linux-gnu
+          - name: HP PA-RISC
+            slug: hppa
+            package: gcc-hppa-linux-gnu
+            compiler: hppa-linux-gnu-gcc
+            triplet: hppa-linux-gnu
+          - name: DEC Alpha
+            slug: alpha
+            package: gcc-alpha-linux-gnu
+            compiler: alpha-linux-gnu-gcc
+            triplet: alpha-linux-gnu
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Install cross compiler and build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            build-essential make ncurses-bin curl ca-certificates file \
+            ${{ matrix.package }}
+
+      - name: Cache cross-built static ncurses
+        id: cache-ncurses
+        uses: actions/cache@v4
+        with:
+          path: /tmp/ncurses-${{ matrix.triplet }}
+          key: ncurses-6.5-static-v3-${{ matrix.triplet }}
+
+      - name: Build static ncurses for ${{ matrix.triplet }}
+        if: steps.cache-ncurses.outputs.cache-hit != 'true'
+        env:
+          CC: ${{ matrix.compiler }}
+          NCURSES_PREFIX: /tmp/ncurses-${{ matrix.triplet }}
+        run: |
+          set -eu
+          mkdir -p /tmp/ncurses-src
+          cd /tmp/ncurses-src
+          curl -fsSL --retry 3 https://ftpmirror.gnu.org/ncurses/ncurses-6.5.tar.gz -o ncurses-6.5.tar.gz \
+            || curl -fsSL --retry 3 https://ftp.gnu.org/gnu/ncurses/ncurses-6.5.tar.gz -o ncurses-6.5.tar.gz
+          tar -xzf ncurses-6.5.tar.gz
+          cd ncurses-6.5
+          CC="$CC" CFLAGS="-O2" ./configure \
+            --build=x86_64-pc-linux-gnu \
+            --host="${{ matrix.triplet }}" \
+            --prefix="$NCURSES_PREFIX" \
+            --libdir="$NCURSES_PREFIX/lib" \
+            --with-build-cc=gcc \
+            --without-cxx \
+            --without-cxx-binding \
+            --without-ada \
+            --without-manpages \
+            --without-progs \
+            --without-tests \
+            --without-debug \
+            --without-shared \
+            --without-dlsym \
+            --without-gpm \
+            --without-pcre2 \
+            --with-normal \
+            --disable-widec \
+            --enable-overwrite \
+            --disable-stripping \
+            --with-fallbacks=vt100,vt220,xterm,xterm-256color,linux,ansi,screen
+          make -j"$(nproc)"
+          make install.libs install.includes
+          test -f "$NCURSES_PREFIX/lib/libncurses.a"
+
+      - name: Cross-compile and link moria110 (strict ANSI C89)
+        env:
+          CC: ${{ matrix.compiler }}
+          NCURSES_PREFIX: /tmp/ncurses-${{ matrix.triplet }}
+        run: |
+          set -eu
+          "$CC" --version
+          "$CC" -dumpmachine
+          make CC="$CC" \
+            CPPFLAGS="-isystem $NCURSES_PREFIX/include" \
+            LDFLAGS="-static" \
+            CURSES_LIBS="$NCURSES_PREFIX/lib/libncurses.a" \
+          || make CC="$CC" \
+            CPPFLAGS="-isystem $NCURSES_PREFIX/include" \
+            LDFLAGS="" \
+            CURSES_LIBS="$NCURSES_PREFIX/lib/libncurses.a"
+          file moria110
+
+      - name: Package self-contained release archive
+        run: |
+          set -eu
+          mkdir -p dist/moria110
+          cp moria110 LICENSE README.md docs/CONTROLS.md docs/DIFFERENCES_FROM_MORIA_4.x.md docs/MORIA1.0.doc data/HOURS.DAT data/MASTER.DAT data/MORIA.DAT data/TOPTWENTY.DAT dist/moria110/
+          tar -czf moria110-linux-${{ matrix.slug }}.tar.gz -C dist moria110
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: moria110-linux-${{ matrix.slug }}
+          path: moria110-linux-${{ matrix.slug }}.tar.gz
+
+  # VAX / NetBSD ELF (optional self-hosted toolchain).
+  # Configure a self-hosted Linux runner with vax-netbsdelf-gcc and a
+  # NetBSD/VAX sysroot containing libc + curses, then set repository variables:
+  #   ENABLE_VAX_CROSS=true
+  #   VAX_SYSROOT=/path/to/netbsd-vax-sysroot
+  vax-cross-compile:
+    name: NetBSD Cross - VAX (vax-netbsdelf)
+    if: ${{ vars.ENABLE_VAX_CROSS == 'true' }}
+    runs-on: [self-hosted, linux, vax-cross]
+    env:
+      CC: vax-netbsdelf-gcc
+      VAX_SYSROOT: ${{ vars.VAX_SYSROOT }}
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Verify VAX toolchain and sysroot
+        run: |
+          set -eu
+          command -v "$CC"
+          test -n "$VAX_SYSROOT"
+          test -d "$VAX_SYSROOT/usr/include"
+          "$CC" --version
+          "$CC" -dumpmachine
+
+      - name: Cross-compile and link moria110 for VAX
+        run: |
+          set -eu
+          make CC="$CC" \
+            CPPFLAGS="--sysroot=$VAX_SYSROOT" \
+            LDFLAGS="--sysroot=$VAX_SYSROOT" \
+            CURSES_LIBS="-lcurses"
+          file moria110
+
+      - name: Package self-contained release archive
+        run: |
+          set -eu
+          mkdir -p dist/moria110
+          cp moria110 LICENSE README.md docs/CONTROLS.md docs/DIFFERENCES_FROM_MORIA_4.x.md docs/MORIA1.0.doc data/HOURS.DAT data/MASTER.DAT data/MORIA.DAT data/TOPTWENTY.DAT dist/moria110/
+          tar -czf moria110-netbsd-vax.tar.gz -C dist moria110
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: moria110-netbsd-vax
+          path: moria110-netbsd-vax.tar.gz
+
+  release:
+    needs: [linux, windows, freebsd, openbsd, netbsd, cross-compile, vax-cross-compile]
+    if: >-
+      always() &&
+      startsWith(github.ref, 'refs/tags/') &&
+      !contains(needs.*.result, 'failure') &&
+      !contains(needs.*.result, 'cancelled')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download all release artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: release-artifacts
+          merge-multiple: true
+      - name: Generate SHA256SUMS
+        working-directory: release-artifacts
+        run: sha256sum moria110-* > SHA256SUMS.txt
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: |
+            release-artifacts/moria110-*
+            release-artifacts/SHA256SUMS.txt
